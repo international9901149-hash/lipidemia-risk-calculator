@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>高血脂症 (Hyperlipidemia) 治療風險評估系統 v4</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --bg-color: #f8f9fa;
+            --card-bg: #ffffff;
+            
+            /* 各風險等級色彩定義 */
+            --low-risk-bg: #e2f0d9;
+            --low-risk-text: #385723;
+            
+            --med-risk-bg: #c6e0b4;
+            --med-risk-text: #284417;
+            
+            --high-risk-bg: #1f3864;
+            --high-risk-text: #ffffff;
+            
+            --vhigh-risk-bg: #e67e22;
+            --vhigh-risk-text: #ffffff;
+            
+            --exhigh-risk-bg: #c00000;
+            --exhigh-risk-text: #ffffff;
+        }
+
+        body {
+            font-family: "Helvetica Neue", Helvetica, Arial, "PingFang TC", "Hiragino Sans GB", "Heiti TC", "Microsoft JhengHei", sans-serif;
+            background-color: var(--bg-color);
+            color: #333;
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 950px;
+            margin: 0 auto;
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        h2 {
+            color: var(--primary-color);
+            border-bottom: 2px solid #edf2f7;
+            padding-bottom: 10px;
+            margin-top: 0;
+        }
+
+        /* 個人資料區塊 */
+        .patient-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+            background: #f1f5f9;
+            padding: 15px;
+            border-radius: 6px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #4a5568;
+        }
+
+        .form-group input, .form-group select {
+            padding: 8px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+
+        /* 區塊標題 */
+        .section-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-top: 25px;
+            margin-bottom: 15px;
+            color: var(--primary-color);
+            border-left: 4px solid var(--primary-color);
+            padding-left: 10px;
+        }
+
+        .grid-checkboxes {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        /* 欄位並列專用 (LDL & HDL) */
+        .lipid-row {
+            grid-column: 1 / -1;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 12px;
+            background: #f8fafc;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: flex-start;
+            padding: 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            background: #fff;
+            transition: background 0.2s;
+        }
+
+        .checkbox-item:hover {
+            background: #f8fafc;
+        }
+
+        .checkbox-item input[type="checkbox"] {
+            margin-top: 4px;
+            margin-right: 10px;
+            transform: scale(1.2);
+        }
+
+        .checkbox-item label {
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+        }
+
+        .inline-input-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 6px;
+        }
+        .inline-input-group input {
+            width: 80px;
+            padding: 4px 8px;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+        }
+
+        /* 代謝症候群盒子 */
+        .metabolic-box {
+            background: #f8fafc;
+            border: 1px dashed #cbd5e1;
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        .metabolic-title {
+            font-weight: bold;
+            color: #475569;
+            margin-bottom: 10px;
+        }
+
+        /* 結果顯示區塊 */
+        .result-section {
+            margin-top: 30px;
+            padding: 25px;
+            border-radius: 6px;
+            border: 2px solid #cbd5e1;
+            transition: all 0.3s ease;
+        }
+
+        .result-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+        }
+
+        .result-row {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .result-label {
+            min-width: 140px;
+        }
+
+        .status-box {
+            padding: 8px 20px;
+            border-radius: 6px;
+            min-width: 140px;
+            text-align: center;
+            font-size: 20px;
+            font-weight: bold;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .target-box {
+            font-size: 24px;
+            font-weight: 800;
+            padding: 4px 12px;
+            background: rgba(255, 255, 255, 0.25);
+            border-radius: 4px;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            display: inline-block;
+        }
+
+        .treatment-box {
+            font-size: 16px;
+            font-weight: normal;
+            background: rgba(255, 255, 255, 0.85);
+            color: #1e293b;
+            padding: 12px 16px;
+            border-radius: 6px;
+            flex: 1;
+            min-width: 280px;
+            border-left: 5px solid var(--primary-color);
+        }
+
+        /* 風險等級動態樣式 */
+        .risk-none { background-color: #fff; color: #333; border-color: #cbd5e1; }
+        .risk-none .treatment-box { border-left-color: #cbd5e1; background: #f8fafc;}
+
+        .risk-low { background-color: var(--low-risk-bg); color: var(--low-risk-text); border-color: #bcd4ae; }
+        .risk-low .treatment-box { border-left-color: var(--low-risk-text); }
+
+        .risk-med { background-color: var(--med-risk-bg); color: var(--med-risk-text); border-color: #a8ca93; }
+        .risk-med .treatment-box { border-left-color: var(--med-risk-text); }
+
+        .risk-high { background-color: var(--high-risk-bg); color: var(--high-risk-text); border-color: #12223f; }
+        .risk-high .treatment-box { border-left-color: #0f172a; }
+
+        .risk-vhigh { background-color: var(--vhigh-risk-bg); color: var(--vhigh-risk-text); border-color: #d35400; }
+        .risk-vhigh .treatment-box { border-left-color: #d35400; }
+
+        .risk-exhigh { background-color: var(--exhigh-risk-bg); color: var(--exhigh-risk-text); border-color: #900000; }
+        .risk-exhigh .treatment-box { border-left-color: #900000; }
+
+        .hint-text {
+            font-size: 13px;
+            color: #64748b;
+            margin-top: 2px;
+            display: block;
+        }
+        
+        /* 當切換到高、非常高、極高風險時，調整輔助提示字顏色以利閱讀 */
+        .risk-high #riskDetailHint, .risk-vhigh #riskDetailHint, .risk-exhigh #riskDetailHint {
+            color: #f1f5f9 !important;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>高血脂症治療風險評估系統</h2>
+    
+    <div class="patient-info">
+        <div class="form-group">
+            <label for="pName">姓名</label>
+            <input type="text" id="pName" placeholder="姓名">
+        </div>
+        <div class="form-group">
+            <label for="pId">病歷號</label>
+            <input type="text" id="pId" placeholder="病歷號">
+        </div>
+        <div class="form-group">
+            <label for="pGender">性別</label>
+            <select id="pGender" onchange="calculateLogic()">
+                <option value="">請選擇</option>
+                <option value="male">男</option>
+                <option value="female">女</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="pAge">年紀</label>
+            <input type="number" id="pAge" min="0" placeholder="年齡" oninput="calculateLogic()">
+        </div>
+    </div>
+
+    <div class="section-title">1. 是否具有下列心血管風險因子 (1項為低風險、≥2項為中風險)</div>
+    <div class="grid-checkboxes">
+        <div class="checkbox-item">
+            <input type="checkbox" id="factor_hypertension" onchange="calculateLogic()">
+            <label for="factor_hypertension">高血壓</label>
+        </div>
+        <div class="checkbox-item">
+            <input type="checkbox" id="factor_family_history" onchange="calculateLogic()">
+            <label for="factor_family_history">冠心症家族史</label>
+        </div>
+        <div class="checkbox-item" style="background: #f8fafc;">
+            <input type="checkbox" id="factor_age_auto" onchange="calculateLogic()">
+            <label for="factor_age_auto">
+                年齡風險因子
+                <span class="hint-text">(自動判定：男 ≥ 45 歲；女 ≥ 55 歲)</span>
+            </label>
+        </div>
+        <div class="checkbox-item">
+            <input type="checkbox" id="factor_smoking" onchange="calculateLogic()">
+            <label for="factor_smoking">抽菸</label>
+        </div>
+        <div class="checkbox-item" style="background: #f8fafc;">
+            <input type="checkbox" id="factor_metabolic_auto" disabled>
+            <label style="cursor: default;">
+                代謝症候群
+                <span class="hint-text">(下方明細符合 3 項即自動勾選)</span>
+            </label>
+        </div>
+
+        <div class="lipid-row">
+            <div class="checkbox-item">
+                <input type="checkbox" id="factor_ldl_auto" onchange="calculateLogic()">
+                <div style="flex: 1;">
+                    <label for="factor_ldl_auto">LDL 異常 (達高風險)</label>
+                    <div class="inline-input-group">
+                        <input type="number" id="ldl_value" min="0" placeholder="數值" oninput="calculateLogic()">
+                        <span style="font-size: 14px; color:#4a5568;">mg/dL</span>
+                    </div>
+                    <span class="hint-text">(自動判定：≥ 190 mg/dL，直跳高風險)</span>
+                </div>
+            </div>
+            <div class="checkbox-item">
+                <input type="checkbox" id="factor_hdl_auto" onchange="calculateLogic()">
+                <div style="flex: 1;">
+                    <label for="factor_hdl_auto">HDL 異常</label>
+                    <div class="inline-input-group">
+                        <input type="number" id="hdl_value" min="0" placeholder="數值" oninput="calculateLogic()">
+                        <span style="font-size: 14px; color:#4a5568;">mg/dL</span>
+                    </div>
+                    <span class="hint-text">(自動判定：男 < 40; 女 < 50 mg/dL)</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="metabolic-box">
+        <div class="metabolic-title">代謝症候群評估項目</div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 8px;">
+            <div class="checkbox-item"><input type="checkbox" id="meta_1" class="meta-sub" onchange="calculateLogic()"><label for="meta_1">腹部肥胖 (男≥90cm; 女≥80cm)</label></div>
+            <div class="checkbox-item"><input type="checkbox" id="meta_2" class="meta-sub" onchange="calculateLogic()"><label for="meta_2">血壓偏高 (≥130/85 mmHg 或用藥)</label></div>
+            <div class="checkbox-item"><input type="checkbox" id="meta_3" class="meta-sub" onchange="calculateLogic()"><label for="meta_3">空腹血糖偏高 (≥100mg/dL 或用藥)</label></div>
+            <div class="checkbox-item"><input type="checkbox" id="meta_4" class="meta-sub" onchange="calculateLogic()"><label for="meta_4">空腹 TG 偏高 (≥150mg/dL 或用藥)</label></div>
+            <div class="checkbox-item"><input type="checkbox" id="meta_5" class="meta-sub" onchange="calculateLogic()"><label for="meta_5">HDL-C 偏低 (男<40; 女<50 mg/dL)</label></div>
+        </div>
+    </div>
+
+    <div class="section-title">2. 特殊心血管風險因子 (任一符合即自動設定為「高風險」，網底深藍)</div>
+    <div class="grid-checkboxes">
+        <div class="checkbox-item">
+            <input type="checkbox" id="high_diabetes" class="risk-high-trigger" onchange="calculateLogic()">
+            <label for="high_diabetes">糖尿病</label>
+        </div>
+        <div class="checkbox-item">
+            <input type="checkbox" id="high_ckd" class="risk-high-trigger" onchange="calculateLogic()">
+            <div style="flex: 1;">
+                <label for="high_ckd">慢性腎臟病 (CKD)</label>
+                <div class="inline-input-group">
+                    <input type="number" id="egfr_value" min="0" step="0.1" placeholder="eGFR" oninput="calculateLogic()">
+                    <span style="font-size: 14px; color:#4a5568;">mL/min/1.73m²</span>
+                </div>
+                <span class="hint-text">(自動判定：eGFR < 60)</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="section-title">3. 確診為動脈硬化心血管疾病 (任一符合即自動設定為「非常高風險」，網底橘色)</div>
+    <div class="grid-checkboxes">
+        <div class="checkbox-item"><input type="checkbox" id="vhigh_1" class="risk-vhigh-trigger" onchange="calculateLogic()"><label for="vhigh_1">曾有急性冠心症病史</label></div>
+        <div class="checkbox-item"><input type="checkbox" id="vhigh_2" class="risk-vhigh-trigger" onchange="calculateLogic()"><label for="vhigh_2">曾有接受血管再通術</label></div>
+        <div class="checkbox-item"><input type="checkbox" id="vhigh_3" class="risk-vhigh-trigger" onchange="calculateLogic()"><label for="vhigh_3">曾有缺血性中風 / 短暫性腦缺血</label></div>
+        <div class="checkbox-item"><input type="checkbox" id="vhigh_4" class="risk-vhigh-trigger" onchange="calculateLogic()"><label for="vhigh_4">周邊動脈疾病</label></div>
+    </div>
+
+    <div class="section-title">4. 冠狀動脈疾病合併以下臨床狀況 (任一符合即自動設定為「極高風險」，網底深紅色)</div>
+    <div class="grid-checkboxes">
+        <div class="checkbox-item"><input type="checkbox" id="exhigh_1" class="risk-exhigh-trigger" onchange="calculateLogic()"><label for="exhigh_1">一年內曾經經歷心肌梗塞</label></div>
+        <div class="checkbox-item"><input type="checkbox" id="exhigh_2" class="risk-exhigh-trigger" onchange="calculateLogic()"><label for="exhigh_2">≥ 兩次心肌梗塞病史</label></div>
+        <div class="checkbox-item"><input type="checkbox" id="exhigh_3" class="risk-exhigh-trigger" onchange="calculateLogic()"><label for="exhigh_3">多支冠狀動脈阻塞</label></div>
+        <div class="checkbox-item"><input type="checkbox" id="exhigh_4" class="risk-exhigh-trigger" onchange="calculateLogic()"><label for="exhigh_4">急性冠心症合併糖尿病</label></div>
+        <div class="checkbox-item"><input type="checkbox" id="exhigh_5" class="risk-exhigh-trigger" onchange="calculateLogic()"><label for="exhigh_5">周邊動脈疾病或頸動脈狹窄</label></div>
+    </div>
+
+    <div id="resultCard" class="result-section risk-none">
+        <div class="result-grid">
+            <div class="result-row">
+                <span class="result-label">評估風險等級：</span>
+                <div id="riskLevelOutput" class="status-box" style="background:#fff; color:#333; border:1px solid #cbd5e1;">未評估</div>
+                <span id="riskDetailHint" style="font-size: 14px; font-weight: normal; color: #475569;"></span>
+            </div>
+            <div class="result-row">
+                <span class="result-label">LDL-C 控制目標：</span>
+                <div><span id="ldlTargetOutput" class="target-box" style="color: inherit;">--</span> <span style="font-size:16px;">mg/dL 以下</span></div>
+            </div>
+            <div class="result-row" style="align-items: flex-start;">
+                <span class="result-label" style="margin-top: 8px;">建議治療策略：</span>
+                <div id="treatmentOutput" class="treatment-box">請先輸入或勾選上方臨床指標進行評估。</div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+function calculateLogic() {
+    // 1. 獲取基本數值資料
+    const gender = document.getElementById('pGender').value;
+    const age = parseInt(document.getElementById('pAge').value) || 0;
+    const hdl = parseFloat(document.getElementById('hdl_value').value) || null;
+    const ldl = parseFloat(document.getElementById('ldl_value').value) || null;
+    const egfr = parseFloat(document.getElementById('egfr_value').value) || null;
+
+    // 2. 自動勾選判斷
+    // (A) 年齡
+    document.getElementById('factor_age_auto').checked = 
+        ((gender === 'male' && age >= 45) || (gender === 'female' && age >= 55));
+
+    // (B) HDL
+    document.getElementById('factor_hdl_auto').checked = 
+        (hdl !== null && hdl > 0 && ((gender === 'male' && hdl < 40) || (gender === 'female' && hdl < 50)));
+
+    // (C) LDL (若 >= 190 自動勾選，直接觸發高風險)
+    document.getElementById('factor_ldl_auto').checked = (ldl !== null && ldl >= 190);
+
+    // (D) eGFR (若 < 60 自動勾選)
+    document.getElementById('high_ckd').checked = (egfr !== null && egfr > 0 && egfr < 60);
+
+    // (E) 代謝症候群
+    let metabolicCount = 0;
+    document.querySelectorAll('.meta-sub').forEach(cb => { if (cb.checked) metabolicCount++; });
+    document.getElementById('factor_metabolic_auto').checked = (metabolicCount >= 3);
+
+
+    // 3. 風險階層觸發判定
+    // (階層一：極高風險)
+    let isExHigh = false;
+    document.querySelectorAll('.risk-exhigh-trigger').forEach(cb => { if (cb.checked) isExHigh = true; });
+
+    // (階層二：非常高風險)
+    let isVHigh = false;
+    document.querySelectorAll('.risk-vhigh-trigger').forEach(cb => { if (cb.checked) isVHigh = true; });
+
+    // (階層三：高風險)
+    let isHigh = document.getElementById('high_diabetes').checked || 
+                 document.getElementById('high_ckd').checked || 
+                 document.getElementById('factor_ldl_auto').checked;
+
+    // (階層四/五：中低風險項目計算)
+    const midLowFactors = [
+        'factor_hypertension', 'factor_family_history', 'factor_age_auto', 
+        'factor_smoking', 'factor_hdl_auto', 'factor_metabolic_auto'
+    ];
+    let midLowCount = 0;
+    midLowFactors.forEach(id => { if (document.getElementById(id).checked) midLowCount++; });
+
+
+    // 4. 風險等級、目標值與用藥策略評比 (由高至低覆蓋)
+    const resultCard = document.getElementById('resultCard');
+    const riskOutput = document.getElementById('riskLevelOutput');
+    const detailHint = document.getElementById('riskDetailHint');
+    const ldlTargetOutput = document.getElementById('ldlTargetOutput');
+    const treatmentOutput = document.getElementById('treatmentOutput');
+
+    resultCard.className = "result-section"; // 重設樣式基本類別
+    riskOutput.style.background = ""; // 清除內聯覆蓋
+    riskOutput.style.color = "";
+
+    if (isExHigh) {
+        riskOutput.innerText = "極高風險";
+        resultCard.classList.add('risk-exhigh');
+        detailHint.innerText = "(符合冠狀動脈疾病合併特定臨床狀況)";
+        ldlTargetOutput.innerText = "55";
+        treatmentOutput.innerHTML = "<strong>高強度 Statin</strong> (如: Atorvastatin 80mg, Rosuvastatin 20mg) <strong>並且加上 Ezetimibe</strong>。";
+    } else if (isVHigh) {
+        riskOutput.innerText = "非常高風險";
+        resultCard.classList.add('risk-vhigh');
+        detailHint.innerText = "(確診為動脈硬化心血管疾病 ASCVD)";
+        ldlTargetOutput.innerText = "70";
+        treatmentOutput.innerHTML = "<strong>高強度 Statin</strong> (如: Atorvastatin 80mg, Rosuvastatin 20mg) <strong>並且加上 Ezetimibe</strong>。";
+    } else if (isHigh) {
+        riskOutput.innerText = "高風險";
+        resultCard.classList.add('risk-high');
+        detailHint.innerText = "(符合特殊心血管風險因子或 LDL ≥ 190 mg/dL)";
+        ldlTargetOutput.innerText = "100";
+        treatmentOutput.innerHTML = "<strong>高強度 Statin</strong> (如: Atorvastatin 80mg, Rosuvastatin 20mg)，並<strong>考慮加上 Ezetimibe</strong>。";
+    } else if (midLowCount >= 2) {
+        riskOutput.innerText = "中風險";
+        resultCard.classList.add('risk-med');
+        detailHint.innerText = `(基本風險因子符合 ${midLowCount} 項)`;
+        ldlTargetOutput.innerText = "115";
+        treatmentOutput.innerHTML = "調整<strong>生活作息</strong>，或使用<strong>中強度 Statin</strong> (如: Atorvastatin 10mg, Rosuvastatin 10mg, Pitavastatin 4mg)。";
+    } else if (midLowCount === 1) {
+        riskOutput.innerText = "低風險";
+        resultCard.classList.add('risk-low');
+        detailHint.innerText = "(基本風險因子符合 1 項)";
+        ldlTargetOutput.innerText = "130";
+        treatmentOutput.innerHTML = "調整<strong>生活作息</strong>，或使用<strong>中強度 Statin</strong> (如: Atorvastatin 10mg, Rosuvastatin 10mg, Pitavastatin 4mg)。";
+    } else {
+        riskOutput.innerText = "未達低風險";
+        resultCard.classList.add('risk-none');
+        riskOutput.style.background = "#fff";
+        riskOutput.style.color = "#333";
+        detailHint.innerText = "(無任何主要危險因子)";
+        ldlTargetOutput.innerText = "--";
+        treatmentOutput.innerText = "請先輸入或勾選上方臨床指標進行評估。";
+    }
+}
+</script>
+
+</body>
+</html>
